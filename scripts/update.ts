@@ -1,22 +1,21 @@
 /**
- * This script checks for any buildtools (github.com/bazel-contrib/buildtools,
- * which buildifier is part of) updates and then automatically publishes a new
- * version of the plugin if so.
+ * Checks for a buildtools (github.com/bazel-contrib/buildtools, which
+ * buildifier is part of) update. When there is one, it bumps the dependency and
+ * runs the checks, but doesn't commit anything. It's run locally by the daily
+ * maintenance automation, which does any fixing, the review, the PR and the
+ * release itself.
  *
  * A new major version of buildtools has a new module path (ex. `/v11`), so this
- * fails the workflow when one is out, since the import paths have to be moved
- * over by hand.
+ * fails when one is out, since the import paths have to be moved over by hand.
  */
 import { $, semver } from "automation";
-import { aiFixBuildtoolsUpdate } from "./ai_fix.ts";
-import { publishRelease } from "./publish_release.ts";
 
 const moduleMajor = 10;
 const modulePath = `github.com/bazel-contrib/buildtools/v${moduleMajor}`;
 const rootDirPath = $.path(import.meta.dirname!).parentOrThrow();
 const goModPath = rootDirPath.join("go.mod");
 
-await updateBuildtools();
+const checksPassed = await updateBuildtools();
 
 $.logStep("Checking for a new major version of buildtools...");
 const nextMajorVersion = await tryGetLatestVersion(`github.com/bazel-contrib/buildtools/v${moduleMajor + 1}`);
@@ -27,7 +26,11 @@ if (nextMajorVersion != null) {
     }. Move the imports, go.mod and scripts/update.ts over to it by hand.`,
   );
 }
+if (!checksPassed) {
+  Deno.exit(1);
+}
 
+/** Returns whether the checks passed, which they do when there's no update. */
 async function updateBuildtools() {
   const currentVersion = getGoModVersion();
   $.logStep("Getting latest version...");
@@ -37,7 +40,7 @@ async function updateBuildtools() {
   }
   if (semver.compare(semver.parse(currentVersion), semver.parse(latestVersion)) >= 0) {
     $.log("No new buildtools update found.");
-    return;
+    return true;
   }
 
   $.log(`Found new version: ${currentVersion} -> ${latestVersion}`);
@@ -47,47 +50,26 @@ async function updateBuildtools() {
   await $`go get ${modulePath}@v${latestVersion}`.cwd(rootDirPath);
   await $`go mod tidy`.cwd(rootDirPath);
 
-  // Verify the update. The plugin has no style options to keep in sync with
-  // buildifier, and the tests compare the output with the golden files of the
-  // new buildtools version, so a bump that passes the checks publishes as is,
-  // and one that fails them gets an AI fix attempt.
+  // the plugin has no style options to keep in sync with buildifier, and the
+  // tests compare the output with the golden files of the new buildtools
+  // version. Fixing a failure, and the commit, PR and release are done by the
+  // maintenance automation that runs this script.
   $.logStep("Running checks (vet + test + wasm build + wasm test)...");
   const checks = await runChecks();
-
+  const summary = `Updated buildifier ${currentVersion} -> ${latestVersion} (${isPatchBump ? "patch" : "minor"}).`;
   if (!checks.passed) {
-    $.logStep(`${isPatchBump ? "Patch" : "Minor"} update failed the checks — running AI fix...`);
-    await aiFixBuildtoolsUpdate({
-      isPatchBump,
-      fromVersion: currentVersion,
-      toVersion: latestVersion,
-      // hand the failing output to the AI so it can go straight to fixing
-      // instead of re-running the checks just to rediscover the errors.
-      checkOutput: checks.output,
-    });
-
-    // the AI must leave the project in a passing state, otherwise fail the
-    // workflow (nothing gets published and the maintainer is notified).
-    $.logStep("Re-running checks after AI changes...");
-    await assertChecks();
+    $.log(checks.output);
+    $.logError(`${summary} Checks failed.`);
+    return false;
   }
-
-  if (Deno.args.includes("--skip-publish")) {
-    return;
-  }
-
-  $.logStep("Committing buildtools version bump commit...");
-  await $`git add .`;
-  const message = `${isPatchBump ? "fix" : "feat"}: update to buildifier ${latestVersion}`;
-  await $`git commit -m ${message}`;
-
-  await publishRelease(isPatchBump ? "patch" : "minor");
+  $.log(`${summary} Checks passed.`);
+  return true;
 }
 
-// the checks that must pass before publishing. The wasm build and its test are
-// included because that is what actually ships, and TinyGo can fail on (or
-// miscompile) code that the Go compiler accepts. `inheritPiped` +
-// `captureCombined` streams the output to the CI log live while also capturing
-// it so a failure can be handed to the AI.
+// the wasm build and its test are included because that is what actually
+// ships, and TinyGo can fail on (or miscompile) code that the Go compiler
+// accepts. `inheritPiped` + `captureCombined` streams the output live while also
+// capturing it, so a failure can be printed again with the summary.
 async function runChecks(): Promise<{ passed: boolean; output: string }> {
   const results = [];
   for (const command of checkCommands()) {
@@ -106,14 +88,6 @@ function capture(command: ReturnType<typeof $>) {
     .stderr("inheritPiped")
     .captureCombined()
     .noThrow();
-}
-
-// same checks as `runChecks`, but throws on the first failure so the workflow
-// aborts before anything is committed, tagged, or published.
-async function assertChecks(): Promise<void> {
-  for (const command of checkCommands()) {
-    await command();
-  }
 }
 
 // a function (not a top-level const) so it is hoisted -- `runChecks` is called
