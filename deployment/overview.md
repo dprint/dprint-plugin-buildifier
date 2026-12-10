@@ -2,7 +2,7 @@ Wrapper plugin that formats Bazel and Starlark files via [buildifier](https://gi
 
 Formats `BUILD`, `BUILD.bazel`, `MODULE.bazel`, `WORKSPACE`, `WORKSPACE.bazel`, `WORKSPACE.bzlmod`, `REPO.bazel` and `VENDOR.bazel` files as Bazel files, and .bzl, .star and .sky files as plain Starlark. Like buildifier, it picks how to format a file from its name.
 
-## Install and Setup
+## Install and setup
 
 In your project's directory with a dprint.json file, run:
 
