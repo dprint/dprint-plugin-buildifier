@@ -2,6 +2,30 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://plugins.dprint.dev/dprint/dprint-plugin-buildifier/0.0.0/schema.json",
   "type": "object",
+  "x-plugin": {
+    "displayName": "dprint-plugin-buildifier",
+    "description": "buildifier (Bazel/Starlark) wrapper plugin.",
+    "keywords": [
+      "bazel",
+      "starlark",
+      "buildifier",
+      "bzl"
+    ],
+    "configKey": "buildifier",
+    "fileExtensions": [
+      "bzl",
+      "bazel",
+      "star",
+      "sky"
+    ],
+    "fileNames": [
+      "BUILD",
+      "WORKSPACE",
+      "WORKSPACE.bzlmod"
+    ],
+    "configExcludes": []
+  },
+  "x-overview": "Wrapper plugin that formats Bazel and Starlark files via [buildifier](https://github.com/bazel-contrib/buildtools/tree/main/buildifier). It runs buildifier's own code compiled to Wasm, so it formats like the buildifier CLI.\n\nFormats `BUILD`, `BUILD.bazel`, `MODULE.bazel`, `WORKSPACE`, `WORKSPACE.bazel`, `WORKSPACE.bzlmod`, `REPO.bazel` and `VENDOR.bazel` files as Bazel files, and .bzl, .star and .sky files as plain Starlark. Like buildifier, it picks how to format a file from its name.\n\n## Install and Setup\n\nIn your project's directory with a dprint.json file, run:\n\n```shellsession\ndprint add buildifier\n```\n\nThis will update your config file to have an entry for the plugin. Then optionally specify a `\"buildifier\"` property to add configuration:\n\n```jsonc\n{\n  \"buildifier\": {\n    // buildifier's config goes here\n  },\n  \"plugins\": [\n    \"npm:@dprint/buildifier@x.x.x\"\n  ]\n}\n```\n\n## Configuration\n\nbuildifier has no style options, so the only option is `newLineKind`.\n",
   "x-playground": {
     "input": [
       "load('@rules_cc//cc:defs.bzl', 'cc_library','cc_test')",
