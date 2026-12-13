@@ -1,4 +1,4 @@
-github.com/bazel-contrib/buildtools/v10 v10.2.0 h1:HG22nQ6qcfwV5KeRijcDK82k7hHweiqQRT4dwYWoevo=
-github.com/bazel-contrib/buildtools/v10 v10.2.0/go.mod h1:jQ4f8kMxhzCybtyL+MO3UL85evhlO+gekiVwablwqzY=
+github.com/bazel-contrib/buildtools/v10 v10.3.0 h1:91EUWvlRpspdDRUOKLCZRtH4AfomVe15BpOmtj7jRK8=
+github.com/bazel-contrib/buildtools/v10 v10.3.0/go.mod h1:ki7BUbFJMYbXhf0GDESEkLNAiF6x3ZNyJxVxHvmFz8k=
 github.com/buger/jsonparser v1.6.1 h1:I0phFv0PlbLHnM7TZAVjZ2MJ2/eWRTDyuO7GLR98IEs=
 github.com/buger/jsonparser v1.6.1/go.mod h1:6RYKKt7H4d4+iWqouImQ9R2FZql3VbhNgx27UK13J/0=
