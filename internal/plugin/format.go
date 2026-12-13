@@ -42,6 +42,11 @@ func FormatText(filePath string, src []byte, config Configuration) ([]byte, erro
 	if bytes.Equal(output, src) {
 		return nil, nil
 	}
+	// buildifier formats a file of only whitespace to nothing, which has to be
+	// an empty slice rather than nil, since nil means the text is unchanged
+	if output == nil {
+		output = []byte{}
+	}
 	return output, nil
 }
 

@@ -26,6 +26,9 @@ assert.strictEqual(
   "load(\":a.bzl\", \"a\")\nload(\":b.bzl\", \"b\")\n\ndef f(x):\n    return x\n",
 );
 
+// a file of only whitespace is formatted to an empty file
+assert.strictEqual(formatter.formatText({ filePath: "BUILD", fileText: "\n\n" }), "");
+
 // deeply nested code doesn't overflow the stack
 const nested = `${"[".repeat(200)}1${"]".repeat(200)}`;
 assert.strictEqual(
