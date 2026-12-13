@@ -23,7 +23,8 @@ var FileNames = []string{"BUILD", "WORKSPACE", "WORKSPACE.bzlmod"}
 
 // FormatText formats the Starlark file the same way `buildifier` does, which
 // picks the kind of file (BUILD, WORKSPACE, MODULE.bazel, .bzl, ...) from its
-// name. It returns nil when the text is unchanged.
+// name. It returns nil when the text is unchanged, and an empty (non-nil) slice
+// when the text only has whitespace, which buildifier formats to nothing.
 func FormatText(filePath string, src []byte, config Configuration) ([]byte, error) {
 	if !isBazelFileName(path.Base(filePath)) {
 		return nil, nil
