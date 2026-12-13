@@ -102,6 +102,24 @@ func TestFormatUnchanged(t *testing.T) {
 	}
 }
 
+func TestFormatWhitespaceOnly(t *testing.T) {
+	// buildifier formats a file of only whitespace to an empty file
+	for _, input := range []string{"\n", "\n\n", " \n", "\t\n", "\r\n", "   "} {
+		for _, path := range []string{"/repo/BUILD", "/repo/defs.bzl"} {
+			output, err := FormatText(path, []byte(input), defaultConfig())
+			if err != nil || output == nil || len(output) != 0 {
+				t.Errorf("%s %q: got %q (nil: %v), %v", path, input, output, output == nil, err)
+			}
+		}
+	}
+
+	// an empty file is unchanged
+	output, err := FormatText("/repo/BUILD", nil, defaultConfig())
+	if err != nil || output != nil {
+		t.Fatalf("got %q, %v", output, err)
+	}
+}
+
 func TestFormatErrors(t *testing.T) {
 	// the error has no file path, since dprint already says which file failed
 	_, err := FormatText("/repo/BUILD", []byte("cc_library(\n  name = ,\n)\n"), defaultConfig())

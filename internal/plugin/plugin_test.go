@@ -116,6 +116,17 @@ func TestFormat(t *testing.T) {
 		t.Fatalf("Format() = %d, want %d", result, formatNoChange)
 	}
 
+	// a file of only whitespace is formatted to an empty file
+	write(&p, "/repo/BUILD")
+	p.SetFilePath()
+	write(&p, "\n\n")
+	if result := p.Format(1); result != formatChanged {
+		t.Fatalf("Format() = %d, want %d", result, formatChanged)
+	}
+	if length := p.FormattedText(); length != 0 {
+		t.Fatalf("FormattedText() = %d, want 0", length)
+	}
+
 	write(&p, "/repo/defs.bzl")
 	p.SetFilePath()
 	write(&p, "def f(:\n")
