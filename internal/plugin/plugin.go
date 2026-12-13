@@ -143,7 +143,10 @@ func (p *Plugin) Format(configID uint32) uint32 {
 
 	output, err := FormatText(filePath, src, config)
 	if err != nil {
-		p.errorText = err.Error()
+		// a syntax error quotes the file's text, which might not be UTF-8 (ex. a
+		// Latin-1 string), but the host reads the error text as UTF-8 and stops
+		// formatting every file when it isn't
+		p.errorText = strings.ToValidUTF8(err.Error(), "\uFFFD")
 		return formatError
 	}
 	if output == nil {

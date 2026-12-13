@@ -137,6 +137,19 @@ func TestFormat(t *testing.T) {
 	if errorText := string(p.takeFromSharedBytes()); errorText != "1:8: syntax error near :" {
 		t.Fatalf("unexpected error text: %q", errorText)
 	}
+
+	// the Latin-1 string that the syntax error quotes is replaced, since the
+	// host needs the error text to be UTF-8
+	write(&p, "/repo/BUILD")
+	p.SetFilePath()
+	write(&p, "x = 1 \"caf\xe9\"\n")
+	if result := p.Format(1); result != formatError {
+		t.Fatalf("Format() = %d, want %d", result, formatError)
+	}
+	p.ErrorText()
+	if errorText := string(p.takeFromSharedBytes()); errorText != "1:13: syntax error near \"caf\uFFFD\"" {
+		t.Fatalf("unexpected error text: %q", errorText)
+	}
 }
 
 func TestFormatWithOverrideConfig(t *testing.T) {
