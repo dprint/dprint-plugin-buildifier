@@ -138,8 +138,20 @@ func TestFormat(t *testing.T) {
 		t.Fatalf("unexpected error text: %q", errorText)
 	}
 
-	// the Latin-1 string that the syntax error quotes is replaced, since the
-	// host needs the error text to be UTF-8
+	// the error quotes the escape sequence by its length in bytes, which cuts
+	// the é in half, and the host needs the error text to be UTF-8
+	write(&p, "/repo/BUILD")
+	p.SetFilePath()
+	write(&p, "x = \"\\x1é\"\n")
+	if result := p.Format(1); result != formatError {
+		t.Fatalf("Format() = %d, want %d", result, formatError)
+	}
+	p.ErrorText()
+	if errorText := string(p.takeFromSharedBytes()); errorText != "1:11: invalid escape sequence \\x1\uFFFD" {
+		t.Fatalf("unexpected error text: %q", errorText)
+	}
+
+	// the same for a string of a file that isn't UTF-8
 	write(&p, "/repo/BUILD")
 	p.SetFilePath()
 	write(&p, "x = 1 \"caf\xe9\"\n")

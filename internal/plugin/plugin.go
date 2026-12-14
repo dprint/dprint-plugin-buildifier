@@ -6,6 +6,7 @@ package plugin
 
 import (
 	"strings"
+	"unicode/utf8"
 	"unsafe"
 
 	"github.com/buger/jsonparser"
@@ -143,10 +144,7 @@ func (p *Plugin) Format(configID uint32) uint32 {
 
 	output, err := FormatText(filePath, src, config)
 	if err != nil {
-		// a syntax error quotes the file's text, which might not be UTF-8 (ex. a
-		// Latin-1 string), but the host reads the error text as UTF-8 and stops
-		// formatting every file when it isn't
-		p.errorText = strings.ToValidUTF8(err.Error(), "\uFFFD")
+		p.errorText = err.Error()
 		return formatError
 	}
 	if output == nil {
@@ -172,8 +170,15 @@ func (p *Plugin) FormattedText() uint32 {
 	return p.setSharedBytes(result)
 }
 
+// ErrorText stores the error of the last format and returns its length.
+//
+// Bytes that aren't UTF-8 are replaced, since the host reads the error as UTF-8
+// and stops formatting every file when it isn't. buildifier's syntax errors
+// quote the file's text, which might not be UTF-8 (ex. a Latin-1 string), and
+// quote escape sequences by their length in bytes, which can cut a character in
+// half (ex. `"\x1é"` gives `\x1` and the first byte of the é).
 func (p *Plugin) ErrorText() uint32 {
-	result := p.errorText
+	result := strings.ToValidUTF8(p.errorText, string(utf8.RuneError))
 	p.errorText = ""
 	return p.setSharedBytes([]byte(result))
 }
