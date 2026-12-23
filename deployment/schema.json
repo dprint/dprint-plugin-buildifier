@@ -3,7 +3,7 @@
   "$id": "https://plugins.dprint.dev/dprint/dprint-plugin-buildifier/0.0.0/schema.json",
   "type": "object",
   "x-plugin": {
-    "displayName": "dprint-plugin-buildifier",
+    "displayName": "buildifier",
     "description": "buildifier (Bazel/Starlark) wrapper plugin.",
     "keywords": [
       "bazel",
